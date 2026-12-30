@@ -1,0 +1,2009 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VIBE CHESS: Gothic Front</title>
+  <style>
+    :root {
+      --bg: #0e0c0a;
+      --panel: #1a1613;
+      --panel2: #14100d;
+      --border: #5a4728;
+      --brass: #c9a227;
+      --brass-dim: #8a6d2f;
+      --text: #e8dfcc;
+      --muted: #9a8f7d;
+      --green: #8fbf5a;
+      --red: #c85a45;
+      --blue: #7ea6c9;
+      --gothic: 'Old English Text MT', 'UnifrakturCook', 'Blackletter', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+      --body: 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    html, body { margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: var(--body);
+      background:
+        radial-gradient(circle at 50% 0%, rgba(201, 162, 39, 0.08), transparent 45%),
+        radial-gradient(circle at 50% 100%, rgba(143, 191, 90, 0.05), transparent 45%),
+        #0e0c0a;
+      color: var(--text);
+      padding: 10px 14px 20px;
+      display: flex;
+      justify-content: center;
+    }
+    .app { width: 100%; max-width: 1140px; display: flex; flex-direction: column; gap: 10px; }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 12px;
+      background: linear-gradient(180deg, #211c17, #14100d);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: inset 0 0 24px rgba(0,0,0,0.6), 0 0 0 1px #0b0907;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-family: var(--gothic); font-size: 22px; color: var(--brass); letter-spacing: 0.03em; }
+    .brand-icon { font-size: 22px; color: var(--green); }
+    .top-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn {
+      background: linear-gradient(180deg, #2b231a, #1a1510);
+      border: 1px solid var(--brass-dim);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-family: var(--body);
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn:hover { background: linear-gradient(180deg, #3a2f22, #221b13); border-color: var(--brass); }
+    .btn.primary { background: linear-gradient(180deg, #7a9c4a, #5c7a35); border-color: #9fbf6a; color: #10160a; }
+    .btn.active-mode { border-color: var(--brass); box-shadow: 0 0 0 2px rgba(201, 162, 39, 0.25); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 14px;
+      align-items: start;
+      justify-content: center;
+    }
+    .col-board {
+      display: flex; flex-direction: column; gap: 8px;
+      width: 100%; max-width: 780px; justify-self: center;
+    }
+    .col-side { display: flex; flex-direction: column; gap: 10px; }
+
+    body.mobile .app { max-width: 560px; }
+    body.mobile .layout { grid-template-columns: 1fr; }
+    body.mobile .col-board { max-width: 560px; }
+    body.mobile .cards-bar { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    body.mobile .card { min-height: 78px; padding: 5px 6px; }
+    body.mobile .card-title { font-size: 10px; }
+    body.mobile .card-desc { font-size: 8.5px; }
+    body.mobile .card-cost { font-size: 9px; }
+    body.mobile .card-key { font-size: 7.5px; }
+
+    .player-strip {
+      display: flex; align-items: center; gap: 10px;
+      background: linear-gradient(180deg, #1d1814, #13100d);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 11px;
+      box-shadow: inset 0 0 18px rgba(0,0,0,0.5);
+    }
+    .avatar {
+      width: 38px; height: 38px; border-radius: 7px; display: grid; place-items: center;
+      font-size: 24px; line-height: 1; flex-shrink: 0;
+      font-family: "Segoe UI Symbol", "Arial Unicode MS", serif;
+      border: 1px solid var(--brass-dim);
+    }
+    .avatar.white { background: #d8cdb4; color: #241d14; }
+    .avatar.black { background: #2a1512; color: #e0c98a; }
+    .player-info { flex: 1; min-width: 0; }
+    .name-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 700; margin-bottom: 4px; }
+    .ai-tag { font-size: 10px; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 1px 5px; margin-left: 4px; }
+    .chips { display: flex; gap: 5px; }
+    .gold-chip {
+      background: rgba(201, 162, 39, 0.14); border: 1px solid rgba(201, 162, 39, 0.4); color: #e6c96a;
+      border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 800;
+    }
+    .tax-chip {
+      background: rgba(126, 166, 201, 0.10); border: 1px solid rgba(126, 166, 201, 0.32);
+      color: var(--blue); border-radius: 999px; padding: 1px 7px; font-size: 10.5px; font-weight: 800;
+    }
+
+    .hp-row { display: flex; align-items: center; gap: 8px; }
+    .hpbar { flex: 1; height: 8px; background: #0b0907; border-radius: 999px; overflow: hidden; border: 1px solid #000; }
+    .hpbar > div { height: 100%; width: 100%; border-radius: 999px; transition: width 0.2s linear; }
+    .self-strip .hpbar > div { background: linear-gradient(90deg, #5c7a35, #9fbf6a); }
+    .enemy-strip .hpbar > div { background: linear-gradient(90deg, #8a3527, #d0705a); }
+    .hp-text { font-size: 11.5px; font-weight: 800; color: var(--muted); min-width: 62px; text-align: right; }
+
+    .board-container {
+      position: relative; border-radius: 8px; overflow: hidden;
+      border: 3px solid #2c241a;
+      box-shadow: 0 16px 50px rgba(0, 0, 0, 0.7), inset 0 0 0 1px #5a4728;
+      background: #0b0907; line-height: 0; width: 100%;
+    }
+    canvas { display: block; width: 100%; height: auto; touch-action: none; }
+
+    .tooltip {
+      position: fixed; z-index: 100; width: 270px;
+      background: rgba(18, 14, 10, 0.97);
+      border: 1px solid var(--brass-dim);
+      border-radius: 10px;
+      padding: 10px 11px;
+      pointer-events: none;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.7), inset 0 0 16px rgba(0,0,0,0.6);
+      font-size: 12px; line-height: 1.4;
+    }
+    .tooltip.hidden { display: none; }
+    .tt-head { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+    .tt-icon { font-size: 19px; line-height: 1; }
+    .tt-title { font-weight: 800; font-size: 13.5px; flex: 1; color: #f0e6cc; }
+    .tt-owner { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; border-radius: 999px; padding: 2px 7px; }
+    .tt-owner.own { color: #b7dd85; background: rgba(143, 191, 90, 0.14); border: 1px solid rgba(143, 191, 90, 0.45); }
+    .tt-owner.enemy { color: #f08a76; background: rgba(200, 90, 69, 0.14); border: 1px solid rgba(200, 90, 69, 0.45); }
+    .tt-owner.neutral { color: #c9b98a; background: rgba(201, 162, 39, 0.12); border: 1px solid rgba(201, 162, 39, 0.4); }
+    .tt-hp-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .tt-hpbar { flex: 1; height: 9px; background: #0e0c0a; border-radius: 999px; overflow: hidden; border: 1px solid #000; }
+    .tt-hpbar > div { height: 100%; border-radius: 999px; }
+    .tt-hp { font-weight: 800; font-size: 12px; white-space: nowrap; }
+    .tt-extra { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
+    .tt-combo {
+      margin-top: 6px; padding: 5px 7px; border-radius: 8px;
+      background: rgba(201, 162, 39, 0.10); border: 1px solid rgba(201, 162, 39, 0.4);
+      color: #e6c96a; font-weight: 700; font-size: 11.5px;
+    }
+
+    .hand-panel {
+      background: linear-gradient(180deg, #1d1814, #13100d);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px;
+      box-shadow: inset 0 0 18px rgba(0,0,0,0.5);
+    }
+    .hand-head { display: flex; align-items: baseline; justify-content: space-between; font-weight: 800; font-size: 13px; margin-bottom: 7px; padding: 0 2px; }
+    .hand-sub { font-size: 10px; font-weight: 600; color: var(--muted); text-align: right; }
+
+    .cards-bar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+    .card {
+      position: relative; overflow: hidden;
+      background: linear-gradient(160deg, #2a231a, #191410);
+      border: 1.5px solid #3d3222;
+      border-radius: 8px;
+      padding: 7px 9px 10px;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s;
+      min-height: 92px;
+      display: flex; flex-direction: column;
+    }
+    .card:hover { transform: translateY(-1px); border-color: var(--brass-dim); }
+    .card.selected {
+      border-color: var(--brass);
+      box-shadow: 0 0 0 2px rgba(201, 162, 39, 0.35);
+      transform: translateY(-1px);
+    }
+    .card.disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+    .card-title { font-weight: 800; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-cost {
+      background: rgba(201, 162, 39, 0.14); border: 1px solid rgba(201, 162, 39, 0.4); color: #e6c96a;
+      border-radius: 999px; padding: 0 5px; font-size: 11px; font-weight: 800; white-space: nowrap; flex-shrink: 0;
+    }
+    .card-cost.not-enough { color: #f08a76; border-color: rgba(200, 90, 69, 0.55); background: rgba(200, 90, 69, 0.12); }
+    .card-desc { font-size: 10.5px; color: var(--muted); line-height: 1.3; margin-top: 4px; }
+    .card-key { position: absolute; bottom: 3px; right: 6px; font-size: 9px; font-weight: 800; color: #6a5b42; letter-spacing: 0.04em; }
+    .card-cd { position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background: rgba(0,0,0,0.68); pointer-events: none; }
+    .card-cd-text {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      font-weight: 900; font-size: 13px; color: #f0e6cc;
+      text-shadow: 0 1px 3px #000; pointer-events: none;
+    }
+
+    .hint-panel {
+      background: linear-gradient(180deg, #1d1814, #13100d);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: inset 0 0 18px rgba(0,0,0,0.5);
+      font-size: 11px; color: var(--muted); line-height: 1.55;
+    }
+    .hint-panel b { color: #e9dfc8; }
+    .footer-combos { margin-top: 6px; color: #e6c96a; font-weight: 700; font-size: 10.5px; line-height: 1.7; }
+    .combo-tag { display: inline-block; background: rgba(201,162,39,0.10); border: 1px solid rgba(201,162,39,0.35); border-radius: 999px; padding: 1px 6px; margin: 1px 2px; }
+
+    .overlay, .pause-overlay {
+      position: absolute; inset: 0; z-index: 30;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+      background: rgba(10, 8, 6, 0.9); backdrop-filter: blur(5px); padding: 20px; line-height: 1.4;
+    }
+    .overlay.hidden, .pause-overlay.hidden { display: none; }
+    .overlay-icon { font-size: 50px; line-height: 1; margin-bottom: 6px; color: var(--brass); }
+    .overlay h2 { margin: 0 0 8px; font-size: 30px; font-weight: 900; font-family: var(--gothic); color: var(--brass); }
+    .overlay p { margin: 0 0 16px; color: var(--muted); max-width: 380px; font-size: 13.5px; }
+    .overlay-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .pause-overlay { pointer-events: none; }
+    .pause-title { font-size: 34px; font-weight: 900; letter-spacing: 0.14em; color: var(--brass); font-family: var(--gothic); }
+    .pause-sub { color: var(--muted); margin-top: 5px; font-size: 12.5px; }
+
+    .modal {
+      position: fixed; inset: 0; z-index: 200;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(6, 5, 4, 0.82); backdrop-filter: blur(4px); padding: 14px;
+    }
+    .modal.hidden { display: none; }
+    .modal-card {
+      width: min(700px, 100%); max-height: 90vh;
+      display: flex; flex-direction: column; gap: 8px;
+      background: linear-gradient(180deg, #1d1814, #120f0c);
+      border: 1px solid var(--brass-dim);
+      border-radius: 12px; padding: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; font-weight: 900; font-size: 15px; font-family: var(--gothic); color: var(--brass); }
+    .modal-sub { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+    #logText {
+      width: 100%; flex: 1; min-height: 240px; max-height: 48vh; resize: vertical;
+      background: #0d0b09; color: #d9d1c0; border: 1px solid #3a3022; border-radius: 8px;
+      padding: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px; line-height: 1.35; user-select: text;
+    }
+    .modal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .modal-note { font-size: 11px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon">♞</span>
+        <span>VIBE CHESS</span>
+      </div>
+      <div class="top-actions">
+        <button class="btn" id="screenBtn" title="Переключить телефон/ноутбук">📱 Телефон</button>
+        <button class="btn" id="logBtn">📜 Лог</button>
+        <button class="btn" id="pauseBtn">⏸ Пауза</button>
+        <button class="btn" id="restartBtn">↻ Заново</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <div class="col-board">
+        <div class="player-strip enemy-strip">
+          <div class="avatar black">♚</div>
+          <div class="player-info">
+            <div class="name-row">
+              <span>Противник <span class="ai-tag">ИИ</span></span>
+              <span class="chips">
+                <span class="gold-chip">🪙 <b id="enemyGold">40</b></span>
+                <span class="tax-chip">🏛 +2/3с</span>
+              </span>
+            </div>
+            <div class="hp-row">
+              <div class="hpbar"><div id="enemyKingBar"></div></div>
+              <span class="hp-text" id="enemyKingHpText">100 / 100</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="board-container" id="boardContainer">
+          <canvas id="gameCanvas" width="640" height="640"></canvas>
+
+          <div class="overlay hidden" id="overlay">
+            <div class="overlay-icon" id="overlayIcon">♛</div>
+            <h2 id="overlayTitle">Победа!</h2>
+            <p id="overlayText"></p>
+            <div class="overlay-actions">
+              <button class="btn primary" id="overlayRestart">Играть снова</button>
+              <button class="btn" id="overlayLog">📜 Лог партии</button>
+            </div>
+          </div>
+
+          <div class="pause-overlay hidden" id="pauseOverlay">
+            <div class="pause-title">ПАУЗА</div>
+            <div class="pause-sub">Нажмите Space или «Продолжить»</div>
+          </div>
+        </div>
+
+        <div class="player-strip self-strip">
+          <div class="avatar white">♚</div>
+          <div class="player-info">
+            <div class="name-row">
+              <span>Вы</span>
+              <span class="chips">
+                <span class="gold-chip">🪙 <b id="playerGold">40</b></span>
+                <span class="tax-chip">🏛 +2/3с</span>
+              </span>
+            </div>
+            <div class="hp-row">
+              <div class="hpbar"><div id="playerKingBar"></div></div>
+              <span class="hp-text" id="playerKingHpText">100 / 100</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="col-side">
+        <div class="hand-panel">
+          <div class="hand-head">
+            <span>Карты</span>
+            <span class="hand-sub">1–3 · QWE · AS</span>
+          </div>
+          <div class="cards-bar" id="cardsBar"></div>
+        </div>
+
+        <div class="hint-panel">
+          <div>
+            <b>Экономика (1–3)</b> — только на пром. клетках <b>⚙</b> в тылу или у своего аванпоста <b>★</b>.
+            Юниты (QWE) и оборона (AS) — в своих рядах, у аванпоста или в радиусе 1 от своих построек.
+            ПКМ по своей постройке — <b>снести</b> (возврат 50%).
+            Пешка на тыловом ряду врага = <b>+13 🪙</b>.
+          </div>
+          <div class="footer-combos">
+            <span class="combo-tag">★ Золотая жила</span> Шахта+Реактор = +2 🪙
+            <span class="combo-tag">★ Бастион</span> Башня+Баррикада = +35% скорости
+            <span class="combo-tag">★ Таран</span> Пешка+Конь = +1 урон
+            <span class="combo-tag">★ Щит</span> Баррикада+Король = −20% урона
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="tooltip hidden" id="tooltip"></div>
+
+  <div class="modal hidden" id="logModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>Журнал партии (JSON)</span>
+        <button class="btn" id="logClose">✕</button>
+      </div>
+      <div class="modal-sub">
+        «Копировать» — компактный лог (события + summary + аванпосты, без снапшотов) — вставьте в чат для анализа.
+        «Скачать» — полный лог со снапшотами поля каждые 2.5 с. Сид и события позволяют воспроизвести поведение ИИ.
+      </div>
+      <textarea id="logText" readonly spellcheck="false"></textarea>
+      <div class="modal-actions">
+        <button class="btn primary" id="logCopy">📋 Копировать (компакт)</button>
+        <button class="btn" id="logDownload">💾 Скачать полный .json</button>
+        <span class="modal-note" id="logNote"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const COLS = 20;
+    const ROWS = 20;
+    const CELL = canvas.width / COLS; // 32
+
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayText = document.getElementById('overlayText');
+    const overlayIcon = document.getElementById('overlayIcon');
+    const pauseOverlay = document.getElementById('pauseOverlay');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const screenBtn = document.getElementById('screenBtn');
+    const overlayRestart = document.getElementById('overlayRestart');
+    const overlayLog = document.getElementById('overlayLog');
+    const tooltip = document.getElementById('tooltip');
+    const cardsBar = document.getElementById('cardsBar');
+
+    const logBtn = document.getElementById('logBtn');
+    const logModal = document.getElementById('logModal');
+    const logText = document.getElementById('logText');
+    const logNote = document.getElementById('logNote');
+    const logClose = document.getElementById('logClose');
+    const logCopy = document.getElementById('logCopy');
+    const logDownload = document.getElementById('logDownload');
+
+    const playerGoldEl = document.getElementById('playerGold');
+    const enemyGoldEl = document.getElementById('enemyGold');
+    const playerKingBar = document.getElementById('playerKingBar');
+    const enemyKingBar = document.getElementById('enemyKingBar');
+    const playerKingHpText = document.getElementById('playerKingHpText');
+    const enemyKingHpText = document.getElementById('enemyKingHpText');
+
+    // --- Константы баланса ---
+    const PAWN_BREACH_REWARD = 13;
+    const OTHER_BREACH_REWARD = 5;
+    const PASSIVE_INTERVAL = 3000;
+    const PASSIVE_AMOUNT = 2;
+    const OUTPOST_INCOME = 1;
+    const START_GOLD = 40;
+    const CAPTURE_MS = 900;
+    const STEP = 25;
+    const SNAPSHOT_INTERVAL = 2500;
+    const LOG_VERSION = 3;
+    const OUTPOST_AURA = 2;
+    const BUILDING_AURA = 1;
+
+    // Группировка: экономика (1–3), юниты (QWE), постройки (AS)
+    const CARD_ORDER = ['MINE', 'REACTOR', 'REPAIR', 'PAWN', 'BISHOP', 'KNIGHT', 'BARRICADE', 'TOWER'];
+    const ALT_KEYS = ['1', '2', '3', 'Q', 'W', 'E', 'A', 'S'];
+
+    const CARD_TYPES = {
+      MINE:      { id: 'MINE',      entity: 'mine',      title: 'Шахта',     icon: '⛏', cost: 10, cooldown: 4000,  desc: 'Пром. клетка. +4🪙/4с',   color: '#e6c96a' },
+      REACTOR:   { id: 'REACTOR',   entity: 'reactor',   title: 'Реактор',   icon: '⚡', cost: 28, cooldown: 9000,  desc: 'Пром. клетка. +10🪙/6с',  color: '#9bc0e0' },
+      PAWN:      { id: 'PAWN',      entity: 'pawn',      title: 'Пешка',     icon: '♟', cost: 6,  cooldown: 3000,  desc: 'Юнит. Прорыв +13🪙',      color: '#efe6d2' },
+      BISHOP:    { id: 'BISHOP',    entity: 'bishop',    title: 'Слон',      icon: '♝', cost: 18, cooldown: 6000,  desc: 'Сильный деф. Диагональ 2',color: '#d8e2ff' },
+      KNIGHT:    { id: 'KNIGHT',    entity: 'knight',    title: 'Конь',      icon: '♞', cost: 26, cooldown: 10000, desc: 'Быстрый. Прыгает стены (−3 HP)', color: '#ffd0a6' },
+      BARRICADE: { id: 'BARRICADE', entity: 'barricade', title: 'Баррикада', icon: '▣', cost: 8,  cooldown: 4000,  desc: 'Стена 140HP, шипы 3',     color: '#c7b8a1' },
+      TOWER:     { id: 'TOWER',     entity: 'tower',     title: 'Башня',     icon: '♜', cost: 18, cooldown: 8000,  desc: 'Радиус 1, сплеш',         color: '#e0a96d' },
+      REPAIR:    { id: 'REPAIR',    entity: null,        title: 'Ремонт',    icon: '✚', cost: 12, cooldown: 10000, desc: '+25 HP Королю',          color: '#9fbf6a' }
+    };
+
+    const ENTITY_TO_CARD = { mine: 'MINE', reactor: 'REACTOR', barricade: 'BARRICADE', tower: 'TOWER' };
+    const TYPE_CODE = { king: 'K', mine: 'M', reactor: 'R', pawn: 'P', bishop: 'B', knight: 'N', barricade: 'W', tower: 'T' };
+
+    const MAP_STR = [
+      '####............####',
+      '#.I...I......I...I.#',
+      '#..................#',
+      '#..................#',
+      '##................##',
+      '#....##......##....#',
+      '#........OO........#',
+      '#....~~....~~......#',
+      '#..###........###..#',
+      '#..................#',
+      '#..................#',
+      '#..###........###..#',
+      '#......~~....~~....#',
+      '#........OO........#',
+      '#....##......##....#',
+      '##................##',
+      '#..................#',
+      '#..................#',
+      '#.I...I......I...I.#',
+      '####............####'
+    ];
+
+    const HOME_ROWS = { player: [17, 18, 19], enemy: [0, 1, 2] };
+    const BFS_DIRS = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
+
+    function mulberry32(a) {
+      return function () {
+        a |= 0; a = a + 0x6D2B79F5 | 0;
+        let t = Math.imul(a ^ a >>> 15, 1 | a);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+    let rng = Math.random;
+    let idCounter = 0;
+
+    let gameState = 'playing';
+    let lastTime = 0;
+    let accumulator = 0;
+    let simTime = 0;
+    let snapshotTimer = 0;
+
+    let selectedCard = null;
+    let hoverCell = null, hoverEntity = null, hoverOutpost = null;
+
+    let terrain = [];
+    let outposts = [];
+    let player, enemy;
+    let grid = [];
+    let entities = [];
+    let floatingTexts = [];
+    let cardRefs = {};
+    let activeCombos = new Map();
+    let stats = null;
+    let gameLog = null;
+
+    function sideKey(owner) { return owner === 'player' ? 'p' : 'e'; }
+    function chebyshev(a, b) { return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)); }
+    function isDefensiveStructure(ent) { return ent.type === 'barricade' || ent.type === 'tower'; }
+    function isUnit(ent) { return ent.type === 'pawn' || ent.type === 'bishop' || ent.type === 'knight'; }
+    function isEconomy(ent) { return ent.type === 'mine' || ent.type === 'reactor'; }
+    function isPassableTerrain(x, y) { const t = terrain[y][x]; return t !== '#' && t !== '~'; }
+    function inHomeRows(ownerKey, y) { return HOME_ROWS[ownerKey].includes(y); }
+    function isOwnOutpostNear(ownerKey, x, y, r) {
+      return outposts.some(o => o.owner === ownerKey && Math.max(Math.abs(o.x - x), Math.abs(o.y - y)) <= r);
+    }
+    function isOwnBuildingNear(ownerKey, x, y, baseR) {
+      return entities.some(e => {
+        if (e.owner !== ownerKey) return false;
+        if (!(e.type === 'mine' || e.type === 'reactor' || e.type === 'barricade' || e.type === 'tower' || e.type === 'king')) return false;
+        return Math.max(Math.abs(e.x - x), Math.abs(e.y - y)) <= baseR;
+      });
+    }
+
+    function canPlaceCard(ownerKey, cardId, x, y) {
+      if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return false;
+      if (grid[y][x] !== null) return false;
+      const t = terrain[y][x];
+      const home = inHomeRows(ownerKey, y);
+      const outpost = isOwnOutpostNear(ownerKey, x, y, OUTPOST_AURA);
+
+      if (cardId === 'MINE' || cardId === 'REACTOR') {
+        return t === 'I' && (home || outpost);
+      }
+      if (cardId === 'BARRICADE' || cardId === 'TOWER') {
+        return (t === '.' || t === 'O') && (home || outpost);
+      }
+      if (cardId === 'PAWN' || cardId === 'BISHOP' || cardId === 'KNIGHT') {
+        return (t === '.' || t === 'O') && (home || outpost || isOwnBuildingNear(ownerKey, x, y, BUILDING_AURA));
+      }
+      return false;
+    }
+
+    function canUseCardNow(ownerKey, cardId) {
+      const ownerObj = ownerKey === 'player' ? player : enemy;
+      const card = CARD_TYPES[cardId];
+      if (!card) return false;
+      if (ownerObj.cooldowns[cardId] > 0) return false;
+      if (ownerObj.gold < card.cost) return false;
+      if (cardId === 'REPAIR') {
+        const k = ownerObj.king;
+        return !!(k && k.hp < k.maxHp);
+      }
+      return true;
+    }
+
+    function initGame() {
+      const seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
+      rng = mulberry32(seed);
+      idCounter = 0;
+
+      gameState = 'playing';
+      lastTime = 0;
+      accumulator = 0;
+      simTime = 0;
+      snapshotTimer = 0;
+      selectedCard = null;
+      hoverCell = null; hoverEntity = null; hoverOutpost = null;
+
+      floatingTexts = [];
+      entities = [];
+      activeCombos = new Map();
+      grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+
+      terrain = MAP_STR.map(r => r.split(''));
+      outposts = [];
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          if (terrain[y][x] === 'O') outposts.push({ x, y, owner: null, cap: 0, capBy: null });
+        }
+      }
+
+      overlay.classList.add('hidden');
+      pauseOverlay.classList.add('hidden');
+      logModal.classList.add('hidden');
+      pauseBtn.textContent = '⏸ Пауза';
+      tooltip.classList.add('hidden');
+
+      stats = {
+        spent: { p: 0, e: 0 },
+        income: {
+          p: { passive: 0, mine: 0, reactor: 0, breach: 0, refund: 0 },
+          e: { passive: 0, mine: 0, reactor: 0, breach: 0, refund: 0 }
+        },
+        plays: { p: {}, e: {} },
+        deaths: { p: {}, e: {} },
+        breaches: { p: 0, e: 0 },
+        dmgToKing: { p: 0, e: 0 },
+        captures: { p: 0, e: 0 }
+      };
+
+      gameLog = {
+        v: LOG_VERSION,
+        seed,
+        startedAt: new Date().toISOString(),
+        events: [],
+        snapshots: []
+      };
+
+      player = { gold: START_GOLD, king: null, passiveTimer: PASSIVE_INTERVAL, cooldowns: {} };
+      enemy = { gold: START_GOLD, king: null, passiveTimer: PASSIVE_INTERVAL, aiTimer: 1500, cooldowns: {} };
+      for (const id of CARD_ORDER) {
+        player.cooldowns[id] = 0;
+        enemy.cooldowns[id] = 0;
+      }
+
+      player.king = createEntity('king', 'player', 10, 19);
+      enemy.king = createEntity('king', 'enemy', 9, 0);
+
+      renderCards();
+      updateCardUI();
+      updateUI();
+      takeSnapshot();
+    }
+
+    function createEntity(type, owner, x, y) {
+      const base = {
+        id: 'e' + (++idCounter),
+        type, owner, x, y,
+        hp: 30, maxHp: 30,
+        timer: 0, moveTimer: 0, attackTimer: 0, shootTimer: 0,
+        interval: 0, income: 0, dmg: 0,
+        moveInterval: 0, attackInterval: 0,
+        shootInterval: 0, shootRange: 0
+      };
+
+      if (type === 'king') {
+        base.hp = base.maxHp = 100;
+      } else if (type === 'mine') {
+        base.hp = base.maxHp = 60;
+        base.interval = 4000;
+        base.income = 4;
+        base.timer = 4000;
+      } else if (type === 'reactor') {
+        base.hp = base.maxHp = 50;
+        base.interval = 6000;
+        base.income = 10;
+        base.timer = 6000;
+      } else if (type === 'barricade') {
+        base.hp = base.maxHp = 140;
+      } else if (type === 'tower') {
+        base.hp = base.maxHp = 85;
+        base.dmg = 7;
+        base.shootInterval = 1000;
+        base.shootTimer = 700;
+        base.shootRange = 1;
+      } else if (type === 'pawn') {
+        base.hp = base.maxHp = 22;
+        base.dmg = 4;
+        base.moveInterval = 1100;
+        base.attackInterval = 900;
+        base.moveTimer = 800;
+      } else if (type === 'bishop') {
+        base.hp = base.maxHp = 34;
+        base.dmg = 10;
+        base.moveInterval = 1000;
+        base.attackInterval = 800;
+        base.moveTimer = 900;
+      } else if (type === 'knight') {
+        base.hp = base.maxHp = 28;
+        base.dmg = 8;
+        base.moveInterval = 650;
+        base.attackInterval = 750;
+        base.moveTimer = 450;
+      }
+
+      entities.push(base);
+      grid[y][x] = base;
+      return base;
+    }
+
+    function removeEntity(ent) {
+      if (!ent) return;
+      if (grid[ent.y] && grid[ent.y][ent.x] === ent) grid[ent.y][ent.x] = null;
+      entities = entities.filter(e => e !== ent);
+    }
+
+    function addFloatingText(x, y, text, color = '#fff') {
+      floatingTexts.push({
+        x: Math.max(0, Math.min(COLS - 1, x)) * CELL + CELL / 2,
+        y: Math.max(0, Math.min(ROWS - 1, y)) * CELL + CELL / 2,
+        text, color, life: 1.0
+      });
+    }
+
+    function tryUseCardAt(ownerKey, cardId, x, y) {
+      const ownerObj = ownerKey === 'player' ? player : enemy;
+      const side = sideKey(ownerKey);
+      const card = CARD_TYPES[cardId];
+      if (!canUseCardNow(ownerKey, cardId)) return false;
+
+      if (cardId === 'REPAIR') {
+        const king = ownerObj.king;
+        ownerObj.gold -= card.cost;
+        ownerObj.cooldowns[cardId] = card.cooldown;
+        king.hp = Math.min(king.maxHp, king.hp + 25);
+        addFloatingText(king.x, king.y, '+25 HP', '#9fbf6a');
+        stats.spent[side] += card.cost;
+        stats.plays[side][cardId] = (stats.plays[side][cardId] || 0) + 1;
+        logEvent({ e: 'play', o: side, card: cardId, x: king.x, y: king.y, gold: Math.floor(ownerObj.gold) });
+        return true;
+      }
+
+      if (!canPlaceCard(ownerKey, cardId, x, y)) {
+        if (ownerKey === 'player') addFloatingText(x, y, 'Нельзя тут', '#e6c96a');
+        return false;
+      }
+
+      ownerObj.gold -= card.cost;
+      ownerObj.cooldowns[cardId] = card.cooldown;
+      createEntity(card.entity, ownerKey, x, y);
+      stats.spent[side] += card.cost;
+      stats.plays[side][cardId] = (stats.plays[side][cardId] || 0) + 1;
+      logEvent({ e: 'play', o: side, card: cardId, x, y, gold: Math.floor(ownerObj.gold) });
+      return true;
+    }
+
+    function demolishEntity(ent) {
+      const cardId = ENTITY_TO_CARD[ent.type];
+      if (!cardId) return false;
+      const refund = Math.ceil(CARD_TYPES[cardId].cost / 2);
+      player.gold += refund;
+      stats.income.p.refund += refund;
+      logEvent({ e: 'demolish', o: 'p', type: ent.type, x: ent.x, y: ent.y, refund });
+      addFloatingText(ent.x, ent.y, `+${refund} 🪙`, '#c7b8a1');
+      removeEntity(ent);
+      updateUI();
+      return true;
+    }
+
+    // --- Лог ---
+    function logEvent(ev) {
+      if (!gameLog) return;
+      ev.t = simTime;
+      gameLog.events.push(ev);
+    }
+
+    function currentBoardData() {
+      return {
+        t: simTime,
+        p: [Math.floor(player.gold), Math.ceil(player.king ? player.king.hp : 0)],
+        e: [Math.floor(enemy.gold), Math.ceil(enemy.king ? enemy.king.hp : 0)],
+        o: outposts.map(o => [o.x, o.y, o.owner === 'player' ? 1 : o.owner === 'enemy' ? 2 : 0, Math.round((o.cap || 0) * 100)]),
+        b: entities.map(en => [
+          TYPE_CODE[en.type] || '?',
+          en.owner === 'player' ? 0 : 1,
+          en.x, en.y,
+          Math.max(0, Math.ceil(en.hp))
+        ])
+      };
+    }
+
+    function takeSnapshot() {
+      if (!gameLog) return;
+      gameLog.snapshots.push(currentBoardData());
+    }
+
+    function buildBalance() {
+      const cards = {};
+      for (const id of CARD_ORDER) {
+        cards[id] = { cost: CARD_TYPES[id].cost, cooldownMs: CARD_TYPES[id].cooldown };
+      }
+      return {
+        startGold: START_GOLD,
+        passiveIntervalMs: PASSIVE_INTERVAL,
+        passiveAmount: PASSIVE_AMOUNT,
+        outpostIncome: OUTPOST_INCOME,
+        captureMs: CAPTURE_MS,
+        outpostAura: OUTPOST_AURA,
+        buildingAura: BUILDING_AURA,
+        pawnBreachReward: PAWN_BREACH_REWARD,
+        otherBreachReward: OTHER_BREACH_REWARD,
+        cards,
+        demolishRefund: { mine: 5, reactor: 14, barricade: 4, tower: 9 },
+        units: {
+          king: { hp: 100 },
+          mine: { hp: 60, intervalMs: 4000, income: 4 },
+          reactor: { hp: 50, intervalMs: 6000, income: 10 },
+          barricade: { hp: 140, thorns: 3, jumpDamage: 3 },
+          tower: { hp: 85, dmg: 7, intervalMs: 1000, range: 1, splash: 0.5 },
+          pawn: { hp: 22, dmg: 4, moveMs: 1100, attackMs: 900 },
+          bishop: { hp: 34, dmg: 10, moveMs: 1000, attackMs: 800 },
+          knight: { hp: 28, dmg: 8, moveMs: 650, attackMs: 750, bypassBarricades: true, jumpDamage: 3 }
+        }
+      };
+    }
+
+    function buildSummary() {
+      const totalIncome = side => {
+        const i = stats.income[side];
+        return i.passive + i.mine + i.reactor + i.breach + i.refund;
+      };
+      return {
+        simTimeMs: simTime,
+        result: gameState === 'won' ? 'win' : gameState === 'lost' ? 'loss' : gameState,
+        kingHp: {
+          p: player.king ? Math.ceil(player.king.hp) : 0,
+          e: enemy.king ? Math.ceil(enemy.king.hp) : 0
+        },
+        spent: { p: stats.spent.p, e: stats.spent.e },
+        income: stats.income,
+        totalIncome: { p: totalIncome('p'), e: totalIncome('e') },
+        plays: stats.plays,
+        deaths: stats.deaths,
+        breaches: stats.breaches,
+        dmgToKing: stats.dmgToKing,
+        captures: stats.captures,
+        outposts: outposts.map(o => ({ x: o.x, y: o.y, owner: o.owner }))
+      };
+    }
+
+    function buildLogPayload(compact) {
+      if (!gameLog) return null;
+      const payload = {
+        v: LOG_VERSION,
+        seed: gameLog.seed,
+        startedAt: gameLog.startedAt,
+        exportedAt: new Date().toISOString(),
+        status: gameState,
+        balance: buildBalance(),
+        summary: buildSummary(),
+        events: gameLog.events,
+        current: currentBoardData()
+      };
+      if (!compact) payload.snapshots = gameLog.snapshots;
+      return payload;
+    }
+
+    function openLogModal() {
+      if (gameState === 'playing') togglePause();
+      const compact = buildLogPayload(true);
+      const full = buildLogPayload(false);
+      const compactStr = JSON.stringify(compact);
+      const fullStr = JSON.stringify(full);
+      logText.value = compactStr;
+      const kb = (compactStr.length / 1024).toFixed(1);
+      const fullKb = (fullStr.length / 1024).toFixed(1);
+      logNote.textContent = `Компакт: ${kb} КБ · полный: ${fullKb} КБ · событий: ${gameLog.events.length} · снапшотов: ${gameLog.snapshots.length}`;
+      logModal.classList.remove('hidden');
+    }
+
+    logBtn.addEventListener('click', openLogModal);
+    overlayLog.addEventListener('click', openLogModal);
+    logClose.addEventListener('click', () => logModal.classList.add('hidden'));
+    logModal.addEventListener('click', (e) => { if (e.target === logModal) logModal.classList.add('hidden'); });
+
+    logCopy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(logText.value);
+        logNote.textContent = 'Скопировано в буфер ✓';
+      } catch {
+        logText.select();
+        try { document.execCommand('copy'); logNote.textContent = 'Скопировано ✓'; }
+        catch { logNote.textContent = 'Не удалось скопировать — Ctrl+C'; }
+      }
+    });
+
+    logDownload.addEventListener('click', () => {
+      const data = JSON.stringify(buildLogPayload(false), null, 1);
+      const blob = new Blob([data], { type: 'application/json' });
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      a.href = URL.createObjectURL(blob);
+      a.download = `vibechess-log-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+      logNote.textContent = 'Файл сохранён ✓';
+    });
+
+    // --- Переключатель экрана ---
+    function updateScreenBtn() {
+      const mobile = document.body.classList.contains('mobile');
+      screenBtn.textContent = mobile ? '💻 Ноутбук' : '📱 Телефон';
+      screenBtn.classList.toggle('active-mode', mobile);
+    }
+    function setScreenMode(mobile) {
+      document.body.classList.toggle('mobile', mobile);
+      try { localStorage.setItem('vc_mobile', mobile ? '1' : '0'); } catch {}
+      updateScreenBtn();
+    }
+    screenBtn.addEventListener('click', () => {
+      setScreenMode(!document.body.classList.contains('mobile'));
+      screenBtn.blur();
+    });
+    (function initScreenMode() {
+      let stored = null;
+      try { stored = localStorage.getItem('vc_mobile'); } catch {}
+      if (stored === '1') setScreenMode(true);
+      else if (stored === '0') setScreenMode(false);
+      else setScreenMode(window.innerWidth < 900);
+    })();
+
+    // --- Комбо ---
+    function computeCombos() {
+      const combos = new Map();
+      const ents = entities;
+
+      for (const m of ents) {
+        if (m.type !== 'mine') continue;
+        if (ents.some(e => e.type === 'reactor' && e.owner === m.owner && chebyshev(e, m) <= 1)) {
+          combos.set(m.id, { name: 'Золотая жила', desc: '+2 🪙 к выплате' });
+        }
+      }
+      for (const t of ents) {
+        if (t.type !== 'tower') continue;
+        if (ents.some(e => e.type === 'barricade' && e.owner === t.owner && chebyshev(e, t) <= 1)) {
+          combos.set(t.id, { name: 'Бастион', desc: '+35% скорости стрельбы' });
+        }
+      }
+      for (const u of ents) {
+        if (u.type !== 'pawn') continue;
+        if (ents.some(e => e.type === 'knight' && e.owner === u.owner && chebyshev(e, u) <= 1)) {
+          combos.set(u.id, { name: 'Таран', desc: '+1 урон' });
+        }
+      }
+      for (const u of ents) {
+        if (u.type !== 'knight') continue;
+        if (ents.some(e => e.type === 'pawn' && e.owner === u.owner && chebyshev(e, u) <= 1)) {
+          combos.set(u.id, { name: 'Таран', desc: '+1 урон' });
+        }
+      }
+      for (const k of ents) {
+        if (k.type !== 'king') continue;
+        if (ents.some(e => e.type === 'barricade' && e.owner === k.owner && chebyshev(e, k) <= 1)) {
+          combos.set(k.id, { name: 'Королевский щит', desc: '−20% получаемого урона' });
+        }
+      }
+      return combos;
+    }
+
+    function dealDamage(attacker, target) {
+      let dmg = attacker.dmg;
+      const c = activeCombos.get(attacker.id);
+      if (c && c.name === 'Таран') dmg += 1;
+
+      if (target.type === 'king') {
+        const kc = activeCombos.get(target.id);
+        if (kc && kc.name === 'Королевский щит') dmg = Math.max(1, Math.round(dmg * 0.8));
+        stats.dmgToKing[sideKey(attacker.owner)] += dmg;
+      }
+      target.hp -= dmg;
+      addFloatingText(target.x, target.y, `-${dmg}`, '#e06c5a');
+
+      if (target.type === 'barricade' && target.owner !== attacker.owner) {
+        attacker.hp -= 3;
+        addFloatingText(attacker.x, attacker.y, '-3 шипы', '#c7b8a1');
+      }
+      return dmg;
+    }
+
+    function canUnitHit(unit, e) {
+      const dx = Math.abs(e.x - unit.x);
+      const dy = Math.abs(e.y - unit.y);
+      const d = Math.max(dx, dy);
+      if (d <= 1) return true;
+      if (unit.type === 'bishop' && d === 2 && dx === 2 && dy === 2) return true;
+      return false;
+    }
+
+    function pickAttackTarget(unit) {
+      let cands = entities.filter(e => e.owner !== unit.owner && canUnitHit(unit, e));
+      if (unit.type === 'knight') cands = cands.filter(e => e.type !== 'barricade');
+      if (!cands.length) return null;
+      const enemyKing = unit.owner === 'player' ? enemy.king : player.king;
+      if (enemyKing && cands.includes(enemyKing)) return enemyKing;
+      const defs = cands.filter(e => isDefensiveStructure(e));
+      if (defs.length) return defs.sort((a, b) => a.hp - b.hp)[0];
+      return cands.sort((a, b) => a.hp - b.hp)[0];
+    }
+
+    function bfsStep(unit, goals, ignoreBarricades) {
+      const goalSet = new Set(goals.map(g => g.x + ',' + g.y));
+      const startKey = unit.x + ',' + unit.y;
+      if (goalSet.has(startKey)) return { reached: true };
+
+      const queue = [{ x: unit.x, y: unit.y }];
+      const visited = new Set([startKey]);
+      const parent = new Map();
+      let foundKey = null;
+
+      while (queue.length) {
+        const cur = queue.shift();
+        for (const [dx, dy] of BFS_DIRS) {
+          const nx = cur.x + dx, ny = cur.y + dy;
+          if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) continue;
+          if (!isPassableTerrain(nx, ny)) continue;
+          const occ = grid[ny][nx];
+          if (occ !== null) {
+            if (!(ignoreBarricades && occ.type === 'barricade')) continue;
+          }
+          const key = nx + ',' + ny;
+          if (visited.has(key)) continue;
+          visited.add(key);
+          parent.set(key, cur.x + ',' + cur.y);
+          if (goalSet.has(key)) { foundKey = key; break; }
+          queue.push({ x: nx, y: ny });
+        }
+        if (foundKey) break;
+      }
+
+      if (!foundKey) return null;
+
+      let key = foundKey;
+      const path = [];
+      while (key !== startKey) {
+        path.push(key);
+        key = parent.get(key);
+        if (!key) return null;
+      }
+      path.reverse();
+      const [fx, fy] = path[0].split(',').map(Number);
+      return { reached: false, step: { x: fx, y: fy } };
+    }
+
+    function moveUnit(unit, nx, ny) {
+      grid[unit.y][unit.x] = null;
+      unit.x = nx;
+      unit.y = ny;
+      grid[unit.y][unit.x] = unit;
+    }
+
+    function performStep(unit, step) {
+      let sx = step.x, sy = step.y;
+      const occ = grid[sy][sx];
+      let jumpedBarricade = false;
+      if (occ && occ.type === 'barricade' && unit.type === 'knight') {
+        const dx = sx - unit.x, dy = sy - unit.y;
+        const jx = sx + dx, jy = sy + dy;
+        if (jx < 0 || jx >= COLS || jy < 0 || jy >= ROWS) return false;
+        if (!isPassableTerrain(jx, jy)) return false;
+        if (grid[jy][jx] !== null) return false;
+        sx = jx; sy = jy;
+        jumpedBarricade = true;
+        unit.hp -= 3;
+      } else if (occ !== null) {
+        return false;
+      }
+      moveUnit(unit, sx, sy);
+      if (jumpedBarricade) addFloatingText(sx, sy, '-3 шипы', '#c7b8a1');
+      return true;
+    }
+
+    function updateTower(tower, dt) {
+      const c = activeCombos.get(tower.id);
+      let interval = tower.shootInterval;
+      if (c && c.name === 'Бастион') interval = Math.round(interval * 0.65);
+
+      tower.shootTimer -= dt;
+      if (tower.shootTimer > 0) return;
+      tower.shootTimer = interval;
+
+      let target = null, bestDist = 999;
+      for (const e of entities) {
+        if (e.owner === tower.owner || !isUnit(e)) continue;
+        const d = chebyshev(e, tower);
+        if (d <= tower.shootRange && d < bestDist) { bestDist = d; target = e; }
+      }
+      if (!target) return;
+
+      let dmg = tower.dmg;
+      if (target.type === 'king') {
+        const kc = activeCombos.get(target.id);
+        if (kc && kc.name === 'Королевский щит') dmg = Math.max(1, Math.round(dmg * 0.8));
+        stats.dmgToKing[sideKey(tower.owner)] += dmg;
+      }
+      target.hp -= dmg;
+      addFloatingText(target.x, target.y, `-${dmg}`, '#e06c5a');
+
+      const splash = Math.round(tower.dmg * 0.5);
+      for (const e of entities) {
+        if (e === target || e.owner === tower.owner) continue;
+        if (chebyshev(e, target) <= 1) {
+          e.hp -= splash;
+          addFloatingText(e.x, e.y, `-${splash}`, '#e0a96d');
+        }
+      }
+    }
+
+    function cashOutBreach(unit, reward) {
+      const ownerObj = unit.owner === 'player' ? player : enemy;
+      const side = sideKey(unit.owner);
+      ownerObj.gold += reward;
+      stats.income[side].breach += reward;
+      stats.breaches[side] += 1;
+      logEvent({ e: 'breach', o: side, type: unit.type, x: unit.x, y: unit.y, reward });
+      addFloatingText(unit.x, unit.y, `+${reward} 🪙`, '#e6c96a');
+      removeEntity(unit);
+    }
+
+    function updateUnit(unit, dt) {
+      unit.moveTimer -= dt;
+      unit.attackTimer -= dt;
+
+      const enemyKing = unit.owner === 'player' ? enemy.king : player.king;
+      const goalRow = unit.owner === 'player' ? 0 : ROWS - 1;
+
+      const target = pickAttackTarget(unit);
+      if (target) {
+        if (unit.attackTimer <= 0) {
+          unit.attackTimer = unit.attackInterval;
+          dealDamage(unit, target);
+        }
+        return;
+      }
+
+      if (!enemyKing) return;
+      if (unit.moveTimer > 0) return;
+
+      const goals = [];
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          const nx = enemyKing.x + dx, ny = enemyKing.y + dy;
+          if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) continue;
+          if (!isPassableTerrain(nx, ny)) continue;
+          if (grid[ny][nx] !== null) continue;
+          goals.push({ x: nx, y: ny });
+        }
+      }
+
+      let res = goals.length ? bfsStep(unit, goals, unit.type === 'knight') : null;
+      if (!res) {
+        // Король окружён — пробуем прорваться на тыловой ряд
+        const breachGoals = [];
+        for (let x = 0; x < COLS; x++) {
+          if (!isPassableTerrain(x, goalRow)) continue;
+          if (grid[goalRow][x] !== null) continue;
+          if (enemyKing && chebyshev({ x, y: goalRow }, enemyKing) <= 1) continue;
+          breachGoals.push({ x, y: goalRow });
+        }
+        if (breachGoals.length) res = bfsStep(unit, breachGoals, unit.type === 'knight');
+      }
+
+      if (res && res.step) {
+        if (performStep(unit, res.step)) {
+          unit.moveTimer = unit.moveInterval;
+          if (unit.y === goalRow && !(enemyKing && chebyshev(unit, enemyKing) <= 1)) {
+            cashOutBreach(unit, unit.type === 'pawn' ? PAWN_BREACH_REWARD : OTHER_BREACH_REWARD);
+          }
+        } else {
+          unit.moveTimer = unit.moveInterval;
+        }
+      } else {
+        unit.moveTimer = unit.moveInterval;
+      }
+    }
+
+    function updateOutposts(dt) {
+      for (const o of outposts) {
+        let pOn = 0, eOn = 0;
+        for (const e of entities) {
+          if (!isUnit(e)) continue;
+          if (e.x === o.x && e.y === o.y) {
+            if (e.owner === 'player') pOn++; else eOn++;
+          }
+        }
+        if (pOn > 0 && eOn === 0) {
+          if (o.owner !== 'player') {
+            o.cap = (o.capBy === 'player' ? o.cap : 0) + dt / CAPTURE_MS;
+            o.capBy = 'player';
+            if (o.cap >= 1) {
+              o.owner = 'player';
+              o.cap = 0; o.capBy = null;
+              stats.captures.p++;
+              logEvent({ e: 'capture', o: 'p', x: o.x, y: o.y });
+              addFloatingText(o.x, o.y, 'Аванпост ваш!', '#8fbf5a');
+            }
+          } else { o.cap = 0; o.capBy = null; }
+        } else if (eOn > 0 && pOn === 0) {
+          if (o.owner !== 'enemy') {
+            o.cap = (o.capBy === 'enemy' ? o.cap : 0) + dt / CAPTURE_MS;
+            o.capBy = 'enemy';
+            if (o.cap >= 1) {
+              o.owner = 'enemy';
+              o.cap = 0; o.capBy = null;
+              stats.captures.e++;
+              logEvent({ e: 'capture', o: 'e', x: o.x, y: o.y });
+              addFloatingText(o.x, o.y, 'Враг взял аванпост!', '#c85a45');
+            }
+          } else { o.cap = 0; o.capBy = null; }
+        } else {
+          o.cap = Math.max(0, o.cap - dt / (CAPTURE_MS * 2));
+          if (o.cap <= 0) o.capBy = null;
+        }
+      }
+    }
+
+    // --- ИИ ---
+    function updateAI(dt) {
+      if (!enemy.king || enemy.king.hp <= 0) return;
+
+      enemy.aiTimer -= dt;
+      if (enemy.aiTimer > 0) return;
+      enemy.aiTimer = 1200 + rng() * 600;
+
+      if (enemy.king.hp < 55 && canUseCardNow('enemy', 'REPAIR') && rng() < 0.85) {
+        if (tryUseCardAt('enemy', 'REPAIR', -1, -1)) return;
+      }
+
+      const freeInd = [];
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          if (terrain[y][x] !== 'I') continue;
+          if (!canPlaceCard('enemy', 'MINE', x, y)) continue;
+          freeInd.push({ x, y });
+        }
+      }
+      freeInd.sort((a, b) => a.y - b.y);
+      const econCount = entities.filter(e => e.owner === 'enemy' && isEconomy(e)).length;
+      const reactorCount = entities.filter(e => e.owner === 'enemy' && e.type === 'reactor').length;
+
+      if (freeInd.length) {
+        if (econCount < 2 && canUseCardNow('enemy', 'MINE')) {
+          const c = freeInd[0];
+          if (tryUseCardAt('enemy', 'MINE', c.x, c.y)) return;
+        }
+        if (reactorCount < 3 && canUseCardNow('enemy', 'REACTOR')) {
+          const c = freeInd[freeInd.length - 1];
+          if (tryUseCardAt('enemy', 'REACTOR', c.x, c.y)) return;
+        }
+        if (econCount < 4 && canUseCardNow('enemy', 'MINE')) {
+          const c = freeInd[0];
+          if (tryUseCardAt('enemy', 'MINE', c.x, c.y)) return;
+        }
+      }
+
+      const cells = [];
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          if (grid[y][x] !== null) continue;
+          const t = terrain[y][x];
+          if (t !== '.' && t !== 'O') continue;
+          if (HOME_ROWS.enemy.includes(y) || isOwnOutpostNear('enemy', x, y, OUTPOST_AURA) || isOwnBuildingNear('enemy', x, y, BUILDING_AURA)) {
+            cells.push({ x, y });
+          }
+        }
+      }
+      const unitCount = entities.filter(e => e.owner === 'enemy' && isUnit(e)).length;
+      if (unitCount < 14 && cells.length) {
+        const pick = cells[Math.floor(rng() * cells.length)];
+        const priority = ['PAWN', 'PAWN', 'PAWN', 'KNIGHT', 'BISHOP'];
+        for (const id of priority) {
+          if (canUseCardNow('enemy', id)) {
+            if (tryUseCardAt('enemy', id, pick.x, pick.y)) return;
+          }
+        }
+      }
+
+      const towerCount = entities.filter(e => e.owner === 'enemy' && e.type === 'tower').length;
+      const barrCount = entities.filter(e => e.owner === 'enemy' && e.type === 'barricade').length;
+
+      if (towerCount < 3 && canUseCardNow('enemy', 'TOWER') && enemy.king) {
+        const defCells = [];
+        for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+          if (!canPlaceCard('enemy', 'TOWER', x, y)) continue;
+          if (chebyshev({ x, y }, enemy.king) <= 3) defCells.push({ x, y });
+        }
+        if (defCells.length) {
+          const c = defCells[Math.floor(rng() * defCells.length)];
+          if (tryUseCardAt('enemy', 'TOWER', c.x, c.y)) return;
+        }
+      }
+      if (barrCount < 5 && canUseCardNow('enemy', 'BARRICADE') && enemy.king) {
+        const defCells = [];
+        for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+          if (!canPlaceCard('enemy', 'BARRICADE', x, y)) continue;
+          if (chebyshev({ x, y }, enemy.king) <= 4) defCells.push({ x, y });
+        }
+        if (defCells.length) {
+          const c = defCells[Math.floor(rng() * defCells.length)];
+          if (tryUseCardAt('enemy', 'BARRICADE', c.x, c.y)) return;
+        }
+      }
+    }
+
+    function update(dt) {
+      if (gameState !== 'playing') return;
+
+      activeCombos = computeCombos();
+
+      for (const id of CARD_ORDER) {
+        if (player.cooldowns[id] > 0) player.cooldowns[id] = Math.max(0, player.cooldowns[id] - dt);
+        if (enemy.cooldowns[id] > 0) enemy.cooldowns[id] = Math.max(0, enemy.cooldowns[id] - dt);
+      }
+
+      player.passiveTimer -= dt;
+      if (player.passiveTimer <= 0) {
+        player.passiveTimer += PASSIVE_INTERVAL;
+        const owned = outposts.filter(o => o.owner === 'player').length;
+        const gain = PASSIVE_AMOUNT + owned * OUTPOST_INCOME;
+        player.gold += gain;
+        stats.income.p.passive += gain;
+        if (player.king) addFloatingText(player.king.x, player.king.y, `+${gain} 🏛`, '#7ea6c9');
+      }
+      enemy.passiveTimer -= dt;
+      if (enemy.passiveTimer <= 0) {
+        enemy.passiveTimer += PASSIVE_INTERVAL;
+        const owned = outposts.filter(o => o.owner === 'enemy').length;
+        const gain = PASSIVE_AMOUNT + owned * OUTPOST_INCOME;
+        enemy.gold += gain;
+        stats.income.e.passive += gain;
+        if (enemy.king) addFloatingText(enemy.king.x, enemy.king.y, `+${gain} 🏛`, '#c85a45');
+      }
+
+      const snapshot = [...entities];
+      for (const ent of snapshot) {
+        if (!entities.includes(ent) || ent.hp <= 0) continue;
+
+        if (ent.type === 'mine' || ent.type === 'reactor') {
+          ent.timer -= dt;
+          if (ent.timer <= 0) {
+            ent.timer += ent.interval;
+            let income = ent.income;
+            if (ent.type === 'mine') {
+              const c = activeCombos.get(ent.id);
+              if (c && c.name === 'Золотая жила') income += 2;
+            }
+            const side = sideKey(ent.owner);
+            stats.income[side][ent.type] += income;
+            if (ent.owner === 'player') {
+              player.gold += income;
+              addFloatingText(ent.x, ent.y, `+${income} 🪙`, '#e6c96a');
+            } else {
+              enemy.gold += income;
+              addFloatingText(ent.x, ent.y, `+${income} 🪙`, '#c85a45');
+            }
+          }
+        } else if (ent.type === 'tower') {
+          updateTower(ent, dt);
+        } else if (isUnit(ent)) {
+          updateUnit(ent, dt);
+        }
+      }
+
+      updateOutposts(dt);
+
+      let playerKingDied = false, enemyKingDied = false;
+      for (const ent of [...entities]) {
+        if (ent.hp <= 0) {
+          const side = sideKey(ent.owner);
+          logEvent({ e: 'death', o: side, type: ent.type, x: ent.x, y: ent.y });
+          stats.deaths[side][ent.type] = (stats.deaths[side][ent.type] || 0) + 1;
+          if (ent.type === 'king') {
+            if (ent.owner === 'player') playerKingDied = true;
+            else enemyKingDied = true;
+          }
+          removeEntity(ent);
+        }
+      }
+      if (playerKingDied) { endGame(false); return; }
+      if (enemyKingDied) { endGame(true); return; }
+
+      for (const ft of floatingTexts) {
+        ft.life -= dt / 1100;
+        ft.y -= 20 * (dt / 1000);
+      }
+      floatingTexts = floatingTexts.filter(ft => ft.life > 0);
+
+      updateAI(dt);
+      updateUI();
+
+      snapshotTimer += dt;
+      if (snapshotTimer >= SNAPSHOT_INTERVAL) {
+        snapshotTimer -= SNAPSHOT_INTERVAL;
+        takeSnapshot();
+      }
+    }
+
+    function endGame(won) {
+      gameState = won ? 'won' : 'lost';
+      selectedCard = null;
+      tooltip.classList.add('hidden');
+      pauseOverlay.classList.add('hidden');
+      logEvent({ e: 'end', result: won ? 'win' : 'loss', durationMs: simTime });
+      takeSnapshot();
+      overlay.classList.remove('hidden');
+      overlayIcon.textContent = won ? '♛' : '♚';
+      overlayTitle.textContent = won ? 'Победа!' : 'Поражение';
+      overlayText.textContent = won
+        ? 'Вы уничтожили Короля противника!'
+        : 'Ваш Король пал. Захватывайте аванпосты, стройте экономику на пром. клетках и комбинируйте постройки.';
+      updateCardUI();
+    }
+
+    // --- Отрисовка ---
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) drawTile(x, y);
+      }
+
+      if (gameState === 'playing' && selectedCard && selectedCard !== 'REPAIR') {
+        for (let y = 0; y < ROWS; y++) {
+          for (let x = 0; x < COLS; x++) {
+            if (canPlaceCard('player', selectedCard, x, y)) {
+              ctx.fillStyle = 'rgba(143, 191, 90, 0.28)';
+              ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+              ctx.beginPath();
+              ctx.arc(x * CELL + CELL / 2, y * CELL + CELL / 2, 4.5, 0, Math.PI * 2);
+              ctx.fillStyle = 'rgba(20, 40, 10, 0.5)';
+              ctx.fill();
+            }
+          }
+        }
+      }
+
+      if (hoverCell && gameState === 'playing') {
+        const validPlace = selectedCard && selectedCard !== 'REPAIR' &&
+          canPlaceCard('player', selectedCard, hoverCell.x, hoverCell.y);
+        if (validPlace) {
+          ctx.strokeStyle = '#e6c96a';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(hoverCell.x * CELL + 1.5, hoverCell.y * CELL + 1.5, CELL - 3, CELL - 3);
+        } else if (hoverEntity) {
+          const isEnemyKing = hoverEntity.owner === 'enemy' && hoverEntity.type === 'king';
+          ctx.strokeStyle = isEnemyKing ? '#c85a45' : 'rgba(240,230,204,0.85)';
+          ctx.lineWidth = isEnemyKing ? 3 : 2.2;
+          ctx.strokeRect(hoverCell.x * CELL + 1.5, hoverCell.y * CELL + 1.5, CELL - 3, CELL - 3);
+        }
+      }
+
+      for (const o of outposts) drawOutpost(o);
+      for (const ent of entities) drawEntity(ent);
+
+      for (const ft of floatingTexts) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life);
+        ctx.font = 'bold 12px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+    }
+
+    function drawTile(x, y) {
+      const t = terrain[y][x];
+      const px = x * CELL, py = y * CELL;
+
+      if (t === '#') {
+        ctx.fillStyle = '#1a1612';
+        ctx.fillRect(px, py, CELL, CELL);
+        ctx.fillStyle = '#332b22';
+        ctx.fillRect(px + 2, py + 2, CELL - 4, CELL - 4);
+        ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(px + 2, py + CELL / 2);
+        ctx.lineTo(px + CELL - 2, py + CELL / 2);
+        ctx.moveTo(px + CELL / 2, py + 2);
+        ctx.lineTo(px + CELL / 2, py + CELL / 2);
+        ctx.moveTo(px + CELL / 4, py + CELL / 2);
+        ctx.lineTo(px + CELL / 4, py + CELL - 2);
+        ctx.moveTo(px + 3 * CELL / 4, py + CELL / 2);
+        ctx.lineTo(px + 3 * CELL / 4, py + CELL - 2);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+        ctx.strokeRect(px + 2.5, py + 2.5, CELL - 5, CELL - 5);
+        return;
+      }
+      if (t === '~') {
+        ctx.fillStyle = '#0f2027';
+        ctx.fillRect(px, py, CELL, CELL);
+        ctx.strokeStyle = 'rgba(90,160,180,0.35)';
+        ctx.lineWidth = 1.2;
+        for (let i = 0; i < 2; i++) {
+          const yy = py + 11 + i * 11;
+          ctx.beginPath();
+          ctx.moveTo(px + 4, yy);
+          ctx.quadraticCurveTo(px + CELL / 2, yy - 4, px + CELL - 4, yy);
+          ctx.stroke();
+        }
+        return;
+      }
+
+      const light = (x + y) % 2 === 0;
+      ctx.fillStyle = light ? '#4a4137' : '#352e26';
+      ctx.fillRect(px, py, CELL, CELL);
+      ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px + 0.5, py + 0.5, CELL - 1, CELL - 1);
+
+      if (t === 'I') {
+        ctx.fillStyle = '#2a231a';
+        roundRect(ctx, px + 2, py + 2, CELL - 4, CELL - 4, 4);
+        ctx.fill();
+        ctx.strokeStyle = '#8a6d2f';
+        ctx.lineWidth = 1.4;
+        roundRect(ctx, px + 2.5, py + 2.5, CELL - 5, CELL - 5, 4);
+        ctx.stroke();
+        const gx = px + CELL / 2, gy = py + CELL / 2;
+        ctx.beginPath();
+        ctx.arc(gx, gy, 8, 0, Math.PI * 2);
+        ctx.fillStyle = '#8a6d2f';
+        ctx.fill();
+        for (let a = 0; a < 8; a++) {
+          const ang = a * Math.PI / 4;
+          ctx.beginPath();
+          ctx.arc(gx + Math.cos(ang) * 9, gy + Math.sin(ang) * 9, 1.7, 0, Math.PI * 2);
+          ctx.fillStyle = '#8a6d2f';
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.arc(gx, gy, 3, 0, Math.PI * 2);
+        ctx.fillStyle = '#1c1712';
+        ctx.fill();
+      }
+    }
+
+    function drawOutpost(o) {
+      const cx = o.x * CELL + CELL / 2;
+      const cy = o.y * CELL + CELL / 2;
+      const col = o.owner === 'player' ? '#8fbf5a' : o.owner === 'enemy' ? '#c85a45' : '#a89a7a';
+
+      ctx.beginPath();
+      ctx.moveTo(cx - 12, cy + 12);
+      ctx.lineTo(cx - 12, cy - 2);
+      ctx.quadraticCurveTo(cx - 12, cy - 13, cx, cy - 14);
+      ctx.quadraticCurveTo(cx + 12, cy - 13, cx + 12, cy - 2);
+      ctx.lineTo(cx + 12, cy + 12);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(18, 14, 10, 0.88)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = col;
+      ctx.stroke();
+
+      ctx.font = 'bold 14px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = col;
+      ctx.fillText('★', cx, cy + 1);
+
+      if (o.cap > 0 && o.capBy) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, CELL * 0.46, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * o.cap);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = o.capBy === 'player' ? '#8fbf5a' : '#c85a45';
+        ctx.stroke();
+      }
+    }
+
+    function drawEntity(ent) {
+      const cellX = ent.x * CELL;
+      const cellY = ent.y * CELL;
+      const cx = cellX + CELL / 2;
+      const cy = cellY + CELL / 2;
+      const isPlayer = ent.owner === 'player';
+
+      if (ent.type === 'king') {
+        drawChessPiece('♚', cx, cy, 28, isPlayer);
+      } else if (ent.type === 'pawn') {
+        drawChessPiece('♟', cx, cy + 1, 22, isPlayer);
+        drawMiniBarIfNeeded(ent, cellX, cellY, isPlayer);
+      } else if (ent.type === 'bishop') {
+        drawChessPiece('♝', cx, cy + 1, 24, isPlayer);
+        drawMiniBarIfNeeded(ent, cellX, cellY, isPlayer);
+      } else if (ent.type === 'knight') {
+        drawChessPiece('♞', cx, cy + 1, 25, isPlayer);
+        drawMiniBarIfNeeded(ent, cellX, cellY, isPlayer);
+      } else if (ent.type === 'tower') {
+        drawChessPiece('♜', cx, cy + 1, 24, isPlayer);
+        drawMiniBarIfNeeded(ent, cellX, cellY, isPlayer);
+      } else {
+        const pad = 4;
+        const bx = cellX + pad, by = cellY + pad, bw = CELL - pad * 2, bh = CELL - pad * 2;
+        ctx.save();
+        ctx.fillStyle = ent.type === 'barricade' ? '#5a5146' : '#34322e';
+        roundRect(ctx, bx, by, bw, bh, 5);
+        ctx.fill();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = isPlayer ? '#8fbf5a' : '#c85a45';
+        roundRect(ctx, bx, by, bw, bh, 5);
+        ctx.stroke();
+
+        ctx.font = '16px "Segoe UI Symbol", "Arial Unicode MS", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (ent.type === 'mine') { ctx.fillStyle = '#e6c96a'; ctx.fillText('⛏', bx + bw / 2, by + bh / 2 - 2); }
+        else if (ent.type === 'reactor') { ctx.fillStyle = '#9bc0e0'; ctx.fillText('⚡', bx + bw / 2, by + bh / 2 - 2); }
+        else if (ent.type === 'barricade') { ctx.fillStyle = '#c7b8a1'; ctx.fillText('▣', bx + bw / 2, by + bh / 2 - 1); }
+
+        if (ent.type === 'mine' || ent.type === 'reactor') {
+          const ratio = Math.max(0, Math.min(1, 1 - Math.max(0, ent.timer) / ent.interval));
+          ctx.fillStyle = 'rgba(255,255,255,0.14)';
+          roundRect(ctx, bx + 4, by + bh - 8, bw - 8, 3.5, 2);
+          ctx.fill();
+          ctx.fillStyle = isPlayer ? '#e6c96a' : '#c85a45';
+          roundRect(ctx, bx + 4, by + bh - 8, (bw - 8) * ratio, 3.5, 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        drawMiniBarIfNeeded(ent, cellX, cellY, isPlayer);
+      }
+
+      if (activeCombos.has(ent.id)) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(230, 201, 106, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([3, 2]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, CELL * 0.46, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawMiniBarIfNeeded(ent, cellX, cellY, isPlayer) {
+      if (ent.hp < ent.maxHp || hoverEntity === ent) {
+        drawMiniBar(cellX + 6, cellY + 2, CELL - 12, 3.5, ent.hp / ent.maxHp, isPlayer ? '#8fbf5a' : '#c85a45');
+      }
+    }
+
+    function drawChessPiece(symbol, cx, cy, size, isWhite) {
+      ctx.save();
+      ctx.font = `${size}px "Segoe UI Symbol", "Arial Unicode MS", "Noto Sans Symbols 2", serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0,0,0,0.5)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 2;
+      if (isWhite) {
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(20, 16, 12, 0.9)';
+        ctx.strokeText(symbol, cx, cy);
+        ctx.fillStyle = '#efe6d2';
+        ctx.fillText(symbol, cx, cy);
+      } else {
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = '#c9a227';
+        ctx.strokeText(symbol, cx, cy);
+        ctx.fillStyle = '#3a1210';
+        ctx.fillText(symbol, cx, cy);
+      }
+      ctx.restore();
+    }
+
+    function drawMiniBar(x, y, w, h, ratio, color) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      roundRect(ctx, x, y, w, h, h / 2);
+      ctx.fill();
+      const rw = Math.max(0, Math.min(1, ratio)) * w;
+      if (rw > 0) {
+        ctx.fillStyle = color;
+        roundRect(ctx, x, y, rw, h, h / 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    // --- UI ---
+    function updateUI() {
+      playerGoldEl.textContent = Math.floor(player.gold);
+      enemyGoldEl.textContent = Math.floor(enemy.gold);
+
+      const pRatio = player.king ? Math.max(0, Math.min(1, player.king.hp / player.king.maxHp)) : 0;
+      const eRatio = enemy.king ? Math.max(0, Math.min(1, enemy.king.hp / enemy.king.maxHp)) : 0;
+      playerKingBar.style.width = `${pRatio * 100}%`;
+      enemyKingBar.style.width = `${eRatio * 100}%`;
+      playerKingHpText.textContent = `${Math.max(0, Math.ceil(player.king ? player.king.hp : 0))} / 100`;
+      enemyKingHpText.textContent = `${Math.max(0, Math.ceil(enemy.king ? enemy.king.hp : 0))} / 100`;
+    }
+
+    function renderCards() {
+      cardsBar.innerHTML = '';
+      cardRefs = {};
+
+      CARD_ORDER.forEach((id, idx) => {
+        const card = CARD_TYPES[id];
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.dataset.card = id;
+        div.innerHTML = `
+          <div class="card-cd" data-cd></div>
+          <div class="card-cd-text" data-cd-text></div>
+          <div class="card-top">
+            <span class="card-title" style="color:${card.color}">${card.icon} ${card.title}</span>
+            <span class="card-cost">${card.cost} 🪙</span>
+          </div>
+          <div class="card-desc">${card.desc}</div>
+          <div class="card-key">${ALT_KEYS[idx]}</div>
+        `;
+        div.addEventListener('click', () => onCardClick(id));
+        cardsBar.appendChild(div);
+
+        cardRefs[id] = {
+          el: div,
+          cd: div.querySelector('[data-cd]'),
+          cdText: div.querySelector('[data-cd-text]'),
+          costEl: div.querySelector('.card-cost')
+        };
+      });
+    }
+
+    function onCardClick(id) {
+      if (gameState !== 'playing') return;
+      const card = CARD_TYPES[id];
+      if (player.cooldowns[id] > 0) return;
+      if (player.gold < card.cost) return;
+
+      if (id === 'REPAIR') {
+        if (!player.king || player.king.hp >= player.king.maxHp) return;
+        tryUseCardAt('player', 'REPAIR', -1, -1);
+        updateCardUI();
+        return;
+      }
+
+      selectedCard = selectedCard === id ? null : id;
+      updateCardUI();
+    }
+
+    function updateCardUI() {
+      for (const id of CARD_ORDER) {
+        const ref = cardRefs[id];
+        if (!ref) continue;
+        const card = CARD_TYPES[id];
+        const rem = player.cooldowns[id] || 0;
+        const pct = rem > 0 ? Math.min(100, (rem / card.cooldown) * 100) : 0;
+
+        ref.cd.style.height = pct + '%';
+        ref.cdText.textContent = rem > 0 ? (rem / 1000).toFixed(1) + 'с' : '';
+
+        const repairFull = id === 'REPAIR' && player.king && player.king.hp >= player.king.maxHp;
+        const disabled = rem > 0 || player.gold < card.cost || repairFull;
+
+        ref.el.classList.toggle('disabled', disabled);
+        ref.el.classList.toggle('selected', selectedCard === id);
+        ref.costEl.classList.toggle('not-enough', player.gold < card.cost);
+      }
+    }
+
+    // --- Тултип ---
+    function updateTooltip(e) {
+      const ent = hoverEntity;
+      if (ent && entities.includes(ent)) {
+        const isPlayer = ent.owner === 'player';
+        let icon = '', title = '', extra = '';
+
+        if (ent.type === 'king') {
+          icon = '♚'; title = isPlayer ? 'Ваш Король' : 'Король врага';
+          extra = isPlayer ? 'Защищайте его — при 0 HP вы проиграете.' : 'Цель: уничтожьте его, чтобы победить.';
+        } else if (ent.type === 'pawn') {
+          icon = '♟'; title = isPlayer ? 'Ваша Пешка' : 'Пешка врага';
+          extra = 'Идёт к Королю врага, бьёт всё в радиусе 1. На тыловом ряду врага — +13 🪙.';
+        } else if (ent.type === 'bishop') {
+          icon = '♝'; title = isPlayer ? 'Ваш Слон' : 'Слон врага';
+          extra = '34 HP, 10 урона. Бьёт в упор и по диагонали на 2 клетки.';
+        } else if (ent.type === 'knight') {
+          icon = '♞'; title = isPlayer ? 'Ваш Конь' : 'Конь врага';
+          extra = '28 HP, 8 урона. Быстрый. Перепрыгивает баррикады (теряет 3 HP о шипы).';
+        } else if (ent.type === 'tower') {
+          icon = '♜'; title = isPlayer ? 'Ваша Башня' : 'Башня врага';
+          extra = '85 HP. Радиус 1: 7 урона + сплеш каждые 1 с.';
+        } else if (ent.type === 'mine') {
+          icon = '⛏'; title = isPlayer ? 'Ваша Шахта' : 'Шахта врага';
+          const left = (Math.max(0, ent.timer) / 1000).toFixed(1);
+          extra = `60 HP. Доход: +4 🪙 / 4 с · выплата через ${left} с`;
+        } else if (ent.type === 'reactor') {
+          icon = '⚡'; title = isPlayer ? 'Ваш Реактор' : 'Реактор врага';
+          const left = (Math.max(0, ent.timer) / 1000).toFixed(1);
+          extra = `50 HP. Доход: +10 🪙 / 6 с · выплата через ${left} с`;
+        } else if (ent.type === 'barricade') {
+          icon = '▣'; title = isPlayer ? 'Ваша Баррикада' : 'Баррикада врага';
+          extra = '140 HP. Шипы: 3 урона атакующему (и при прыжке коня).';
+        }
+
+        if (isPlayer && ENTITY_TO_CARD[ent.type]) {
+          const refund = Math.ceil(CARD_TYPES[ENTITY_TO_CARD[ent.type]].cost / 2);
+          extra += ` ПКМ — снести (+${refund} 🪙).`;
+        }
+
+        const pct = Math.max(0, Math.min(100, (ent.hp / ent.maxHp) * 100));
+        const hpColor = isPlayer ? '#8fbf5a' : '#c85a45';
+        const combo = activeCombos.get(ent.id);
+        const comboHtml = combo ? `<div class="tt-combo">★ Комбо «${combo.name}»: ${combo.desc}</div>` : '';
+
+        tooltip.innerHTML = `
+          <div class="tt-head">
+            <span class="tt-icon">${icon}</span>
+            <span class="tt-title">${title}</span>
+            <span class="tt-owner ${isPlayer ? 'own' : 'enemy'}">${isPlayer ? 'вы' : 'враг'}</span>
+          </div>
+          <div class="tt-hp-row">
+            <div class="tt-hpbar"><div style="width:${pct}%;background:${hpColor}"></div></div>
+            <span class="tt-hp">${Math.max(0, Math.ceil(ent.hp))} / ${ent.maxHp}</span>
+          </div>
+          <div class="tt-extra">${extra}</div>
+          ${comboHtml}
+        `;
+        positionTooltip(e);
+        return;
+      }
+
+      if (hoverOutpost) {
+        const o = hoverOutpost;
+        const ownerText = o.owner === 'player' ? 'Ваш' : o.owner === 'enemy' ? 'Врага' : 'Нейтральный';
+        const ownerClass = o.owner === 'player' ? 'own' : o.owner === 'enemy' ? 'enemy' : 'neutral';
+        let capText = '';
+        if (o.cap > 0 && o.capBy) {
+          const who = o.capBy === 'player' ? 'вы' : 'враг';
+          capText = `Захват (${who}): ${Math.round(o.cap * 100)}%`;
+        }
+        tooltip.innerHTML = `
+          <div class="tt-head">
+            <span class="tt-icon">★</span>
+            <span class="tt-title">Аванпост</span>
+            <span class="tt-owner ${ownerClass}">${ownerText}</span>
+          </div>
+          <div class="tt-extra">
+            Займите клетку юнитом и удержите ${(CAPTURE_MS / 1000).toFixed(1)} с — аванпост ваш.
+            Даёт +${OUTPOST_INCOME} 🪙 к каждому пассиву и позволяет ставить юнитов, оборону и экономику в радиусе ${OUTPOST_AURA} клеток.
+            ${capText ? '<br>' + capText : ''}
+          </div>
+        `;
+        positionTooltip(e);
+        return;
+      }
+
+      if (hoverCell && terrain[hoverCell.y][hoverCell.x] === 'I') {
+        tooltip.innerHTML = `
+          <div class="tt-head">
+            <span class="tt-icon">⚙</span>
+            <span class="tt-title">Промышленная клетка</span>
+          </div>
+          <div class="tt-extra">Сюда можно ставить Шахту и Реактор — в своём тылу или рядом со своим аванпостом.</div>
+        `;
+        positionTooltip(e);
+        return;
+      }
+
+      tooltip.classList.add('hidden');
+    }
+
+    function positionTooltip(e) {
+      tooltip.classList.remove('hidden');
+      const padding = 14;
+      const tw = tooltip.offsetWidth, th = tooltip.offsetHeight;
+      let x = e.clientX + 18, y = e.clientY + 18;
+      if (x + tw > window.innerWidth - padding) x = e.clientX - tw - 18;
+      if (y + th > window.innerHeight - padding) y = e.clientY - th - 18;
+      x = Math.max(padding, x);
+      y = Math.max(padding, y);
+      tooltip.style.left = `${x}px`;
+      tooltip.style.top = `${y}px`;
+    }
+
+    // --- Ввод ---
+    function getCellFromEvent(e) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const x = Math.floor(((e.clientX - rect.left) * scaleX) / CELL);
+      const y = Math.floor(((e.clientY - rect.top) * scaleY) / CELL);
+      if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return null;
+      return { x, y };
+    }
+
+    canvas.addEventListener('mousemove', (e) => {
+      const pos = getCellFromEvent(e);
+      hoverCell = pos;
+      hoverEntity = pos ? grid[pos.y][pos.x] : null;
+      hoverOutpost = pos ? (outposts.find(o => o.x === pos.x && o.y === pos.y) || null) : null;
+
+      const canPlace = pos && selectedCard && selectedCard !== 'REPAIR' &&
+        canPlaceCard('player', selectedCard, pos.x, pos.y);
+
+      if (gameState !== 'playing') canvas.style.cursor = 'default';
+      else if (canPlace) canvas.style.cursor = 'pointer';
+      else if (hoverEntity) canvas.style.cursor = 'help';
+      else canvas.style.cursor = 'default';
+
+      updateTooltip(e);
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+      hoverCell = null;
+      hoverEntity = null;
+      hoverOutpost = null;
+      tooltip.classList.add('hidden');
+      canvas.style.cursor = 'default';
+    });
+
+    canvas.addEventListener('click', (e) => {
+      if (gameState !== 'playing') return;
+      const cell = getCellFromEvent(e);
+      if (!cell) return;
+
+      if (selectedCard) {
+        if (selectedCard === 'REPAIR') return;
+        if (tryUseCardAt('player', selectedCard, cell.x, cell.y)) {
+          selectedCard = null;
+          updateCardUI();
+        }
+      }
+    });
+
+    canvas.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      if (gameState !== 'playing') return;
+      const pos = getCellFromEvent(e);
+      if (!pos) return;
+      const ent = grid[pos.y][pos.x];
+      if (ent && ent.owner === 'player' && ENTITY_TO_CARD[ent.type]) {
+        demolishEntity(ent);
+        updateCardUI();
+      }
+    });
+
+    const KEY_TO_CARD = {
+      '1': 'MINE', '2': 'REACTOR', '3': 'REPAIR',
+      'q': 'PAWN', 'w': 'BISHOP', 'e': 'KNIGHT',
+      'a': 'BARRICADE', 's': 'TOWER'
+    };
+
+    window.addEventListener('keydown', (e) => {
+      const modalOpen = !logModal.classList.contains('hidden');
+      if (modalOpen) {
+        if (e.key === 'Escape') logModal.classList.add('hidden');
+        return;
+      }
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (gameState === 'playing' || gameState === 'paused') togglePause();
+      } else if (e.key === 'Escape') {
+        selectedCard = null;
+        updateCardUI();
+      } else {
+        const key = e.key.toLowerCase();
+        const id = KEY_TO_CARD[key];
+        if (id && gameState === 'playing') {
+          e.preventDefault();
+          onCardClick(id);
+        }
+      }
+    });
+
+    function togglePause() {
+      if (gameState === 'playing') {
+        gameState = 'paused';
+        pauseBtn.textContent = '▶ Продолжить';
+        pauseOverlay.classList.remove('hidden');
+        tooltip.classList.add('hidden');
+      } else if (gameState === 'paused') {
+        gameState = 'playing';
+        pauseBtn.textContent = '⏸ Пауза';
+        pauseOverlay.classList.add('hidden');
+        lastTime = 0;
+        accumulator = 0;
+      }
+    }
+
+    pauseBtn.addEventListener('click', () => { togglePause(); pauseBtn.blur(); });
+    restartBtn.addEventListener('click', () => { initGame(); restartBtn.blur(); });
+    overlayRestart.addEventListener('click', () => { initGame(); overlayRestart.blur(); });
+
+    function loop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const elapsedMs = Math.min(250, timestamp - lastTime);
+      lastTime = timestamp;
+
+      if (gameState === 'playing') {
+        accumulator += elapsedMs;
+        while (accumulator >= STEP && gameState === 'playing') {
+          update(STEP);
+          simTime += STEP;
+          accumulator -= STEP;
+        }
+      } else {
+        accumulator = 0;
+      }
+
+      draw();
+      updateCardUI();
+      requestAnimationFrame(loop);
+    }
+
+    initGame();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
